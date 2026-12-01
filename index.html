@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Долг Google перед Россией — live-счётчик</title>
+  <meta name="description" content="Интерактивный счётчик штрафа Google перед Россией: еженедельное удвоение, график в логарифме, машина времени и сравнения с ВВП мира." />
+  <meta name="theme-color" content="#05060a" />
+  <meta property="og:title" content="Долг Google перед Россией — live-счётчик" />
+  <meta property="og:description" content="Штраф удваивается каждую неделю. Счётчик, график, машина времени и сравнения с ВВП мира." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Перейти к содержимому</a>
+  <noscript><div class="noscript">Для живого счётчика нужен JavaScript. Впрочем, сумма всё равно растёт.</div></noscript>
+
+  <header class="site-header">
+    <div class="container header__inner">
+      <a class="brand" href="#top" aria-label="Наверх">
+        <span class="brand__mark">₽</span>
+        <span class="brand__name">долг<span class="brand__dot">.</span>live</span>
+      </a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="#how">Механика</a>
+        <a href="#chart">График</a>
+        <a href="#compare">Масштаб</a>
+        <a href="#history">Хроника</a>
+      </nav>
+      <div class="header__debt" title="Текущая сумма по модели">
+        <span class="pulse-dot"></span>
+        <span id="headerDebt">2,077×10⁷⁰ ₽</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container">
+        <div class="hero__copy">
+          <span class="pill"><span class="pulse-dot"></span> LIVE · счётчик обновляется</span>
+          <h1>Долг <span class="grad">Google</span><br />перед Россией</h1>
+          <p class="lede">
+            Штраф, который суд велел удваивать каждую неделю. Здесь он растёт в реальном
+            времени — от двух ундециллионов в 2024-м до чисел, у которых закончились названия.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#chart">Открыть машину времени</a>
+            <button class="btn btn--ghost" id="shareBtn" type="button">Поделиться</button>
+          </div>
+        </div>
+
+        <div class="counter-card" id="counterCard">
+          <div class="counter-card__head">
+            <span class="label">Сумма штрафа</span>
+            <span class="live-label"><span class="pulse-dot"></span> обновляется прямо сейчас</span>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="Формат отображения суммы">
+            <button class="mode-switch__btn" type="button" id="modeShort" data-mode="short" aria-pressed="false">Упрощённо</button>
+            <button class="mode-switch__btn" type="button" id="modeFull" data-mode="full" aria-pressed="false">Все цифры</button>
+          </div>
+
+          <div class="counter" aria-live="off">
+            <div class="seg-wrap" id="segWrap" role="img" aria-label="Сумма штрафа в реальном времени">
+              <div class="seg-display" id="segDisplay" aria-hidden="true"></div>
+              <div class="seg-exp">
+                <span class="seg-times">×10<sup id="segExp">59</sup></span>
+                <span class="counter__cur" id="rubSign" title="Нажми на ₽">₽</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="full-debt">
+            <span class="full-debt__label"><span id="fullLabelText">полная запись</span> · <b id="digitCount">71</b> <span id="digitWord">цифра</span></span>
+            <div class="full-debt__digits" id="fullDebt" aria-hidden="true"></div>
+            <div class="debt-scale" id="debtScale" hidden>
+              <span>научная запись: <b id="wallSci">…</b> ₽</span>
+              <span>тратя 1 млрд ₽ в секунду: <b id="wallYears">…</b> лет</span>
+            </div>
+          </div>
+
+          <div class="counter-sub">
+            <span>в долларах: ≈ $<span id="debtUsd">…</span></span>
+            <span class="counter-sub__date" id="debtDate">…</span>
+          </div>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="stat__k">за секунду</span>
+              <span class="stat__v" id="statSec">…</span>
+            </div>
+            <div class="stat">
+              <span class="stat__k">за сутки</span>
+              <span class="stat__v" id="statDay">…</span>
+            </div>
+            <div class="stat">
+              <span class="stat__k">до удвоения</span>
+              <span class="stat__v" id="statCountdown">…</span>
+            </div>
+            <div class="stat">
+              <span class="stat__k" title="с октября 2024">удвоений</span>
+              <span class="stat__v" id="statDoublings">…</span>
+            </div>
+          </div>
+
+          <div class="session">
+            <span class="session__k"><span class="pulse-dot pulse-dot--sm"></span> пока вы на сайте, долг вырос на</span>
+            <span class="session__v"><b id="sessionPlus">…</b> ₽ <em>+<span id="sessionPct">…</span> %</em></span>
+          </div>
+        </div>
+
+        <p class="disclaimer">
+          * Модель, а не официальные данные: штраф ×2 каждые 7 дней от 2×10<sup>36</sup> ₽
+          на 1 октября 2024-го. Точка отсчёта — публикации СМИ, дальше чистая математика.
+          <a href="#how">Как это работает</a>
+        </p>
+      </div>
+
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker__track">
+          <div class="ticker__group" id="tickerA"></div>
+          <div class="ticker__group" id="tickerB"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">01 · механика</span>
+          <h2>Откуда столько нулей</h2>
+          <p>
+            В 2020 году московский суд удовлетворил иск телеканала Tsargrad к Google.
+            Неустойка — 100 000 ₽, и она удваивается каждую неделю, пока решение не исполнено.
+            Потом подключился Роскомнадзор. Потом математика взяла своё.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card reveal">
+            <span class="card__num">01</span>
+            <div class="card__big">100 000 ₽</div>
+            <h3>стартовый штраф</h3>
+            <p>Столько суд взыскал с Google по иску Tsargrad TV в 2020 году.</p>
+          </article>
+          <article class="card reveal">
+            <span class="card__num">02</span>
+            <div class="card__big">×2 / 7 дней</div>
+            <h3>еженедельное удвоение</h3>
+            <p>Неустойка растёт каждую неделю просрочки — без потолка и без пощады.</p>
+          </article>
+          <article class="card reveal">
+            <span class="card__num">03</span>
+            <div class="card__big">2×10³⁶ ₽</div>
+            <h3>точка отсчёта</h3>
+            <p>Столько насчитали к октябрю 2024-го: два ундециллиона рублей.</p>
+          </article>
+        </div>
+
+        <aside class="note reveal">
+          <div class="note__icon">i</div>
+          <div>
+            <h3>Почему цифра не совпадает с новостями</h3>
+            <p>
+              Единой публичной суммы не существует: решения суда и методики приставов менялись.
+              Сайт фиксирует прозрачную модель — 2 ундециллиона на 1 октября 2024 и удвоение
+              каждые 7 дней. Любую дату можно проверить в машине времени и пересчитать самостоятельно.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="chart">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">02 · динамика</span>
+          <h2>Прямая, уходящая в космос</h2>
+          <p>
+            Логарифмическая шкала: каждая линия по вертикали — ещё один порядок.
+            По горизонтали — время. Тащите ползунок или кликните по графику.
+          </p>
+        </div>
+
+        <div class="chart-card reveal">
+          <div class="chart-card__top">
+            <div class="readout">
+              <div class="readout__date">
+                <span class="pulse-dot pulse-dot--sm"></span>
+                <span id="tmDate">…</span>
+                <span class="badge badge--now" id="tmBadge">сейчас</span>
+              </div>
+              <div class="readout__value">
+                <span id="tmMantissa">…</span><span class="readout__times">×10<sup id="tmExp">…</sup> ₽</span>
+              </div>
+            </div>
+            <div class="legend">
+              <span><i></i> расчёт</span>
+              <span class="dashed"><i></i> прогноз</span>
+            </div>
+          </div>
+
+          <div class="chart-wrap" id="chartWrap">
+            <canvas id="debtChart" role="img" aria-label="График роста долга в логарифмической шкале"></canvas>
+            <div class="chart-tip" id="chartTip" hidden></div>
+          </div>
+
+          <div class="tm">
+            <div class="tm__labels">
+              <span id="tmMin">окт 2024</span>
+              <span class="tm__hint">машина времени · тяните</span>
+              <span id="tmMax">…</span>
+            </div>
+            <input id="tmRange" type="range" min="0" max="1000" value="0" step="1" aria-label="Дата для расчёта долга" />
+            <div class="tm__actions">
+              <button type="button" class="chip is-active" data-tm="now">сейчас</button>
+              <button type="button" class="chip" data-tm="6m">+6 месяцев</button>
+              <button type="button" class="chip" data-tm="1y">+1 год</button>
+              <button type="button" class="chip" data-tm="max">конец прогноза</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="caption reveal">
+          Сплошная линия — расчёт до сегодняшнего дня. Пунктир — прогноз, если никто
+          не остановит удвоение и никто не заплатит.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">03 · масштаб</span>
+          <h2>На что это похоже</h2>
+          <p>
+            Сравнения считаются от текущей суммы. Цены — грубые средние,
+            порядок важнее точности.
+          </p>
+        </div>
+
+        <div class="compare-grid" id="compareGrid"></div>
+
+        <div class="pay-panel reveal">
+          <h3>А если попробовать заплатить?</h3>
+          <p class="pay-panel__sub">Считаем от текущей суммы. Новые удвоения при этом не отключаются.</p>
+
+          <div class="pay-row">
+            <span class="pay-row__label">По 1 ₽ в секунду</span>
+            <span class="pay-row__value" id="paySec">…</span>
+            <span class="pay-row__note" id="paySecNote">…</span>
+          </div>
+          <div class="pay-row">
+            <span class="pay-row__label">Всей выручкой Alphabet за год</span>
+            <span class="pay-row__value" id="payAlphabet">…</span>
+            <span class="pay-row__note">Если тратить всё и ни на что больше не отвлекаться.</span>
+          </div>
+          <div class="pay-row">
+            <span class="pay-row__label">Всем ВВП мира за год</span>
+            <span class="pay-row__value" id="payWorld">…</span>
+            <span class="pay-row__note">Человечество работает только на этот штраф.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="history">
+      <div class="container">
+        <div class="section__head reveal">
+          <span class="eyebrow">04 · хроника</span>
+          <h2>Как всё началось</h2>
+        </div>
+
+        <div class="timeline">
+          <div class="tl reveal">
+            <span class="tl__date">апрель 2020</span>
+            <h3>Иск Tsargrad TV</h3>
+            <p>Московский суд взыскал с Google 100 000 ₽ и постановил удваивать сумму каждую неделю просрочки.</p>
+          </div>
+          <div class="tl reveal">
+            <span class="tl__date">2021</span>
+            <h3>Подключается Роскомнадзор</h3>
+            <p>Новые иски за неудаление запрещённого контента. Неустойка начинает складываться.</p>
+          </div>
+          <div class="tl reveal">
+            <span class="tl__date">2022</span>
+            <h3>Google Россия уходит в банкротство</h3>
+            <p>Российская «дочка» подаёт заявление о банкротстве, счета арестованы, выплаты невозможны.</p>
+          </div>
+          <div class="tl reveal">
+            <span class="tl__date">октябрь 2024</span>
+            <h3>Два ундециллиона</h3>
+            <p>СМИ сообщают: долг превысил 2×10³⁶ ₽ — больше мирового ВВП. Это точка отсчёта модели.</p>
+          </div>
+          <div class="tl reveal">
+            <span class="tl__date">2025</span>
+            <h3>Числа кончились</h3>
+            <p>Сумма ушла за пределы короткой шкалы: дальше только степени десятки. Удвоение продолжается.</p>
+          </div>
+          <div class="tl reveal">
+            <span class="tl__date">сегодня</span>
+            <h3>Вы здесь</h3>
+            <p>Счётчик тикает. Google всё ещё не заплатил. Никто не удивлён.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <div>
+        <a class="brand brand--sm" href="#top">
+          <span class="brand__mark">₽</span>
+          <span class="brand__name">долг<span class="brand__dot">.</span>live</span>
+        </a>
+        <p>Сделано ради наглядной экспоненты. Не официальный источник, не финансовый и не юридический совет.</p>
+      </div>
+      <div class="footer__links">
+        <a href="#how">Механика</a>
+        <a href="#chart">График</a>
+        <a href="#compare">Масштаб</a>
+        <a href="#history">Хроника</a>
+      </div>
+    </div>
+    <div class="container footer__bottom">
+      <span>© <span id="year">2026</span> · долг.live</span>
+      <span>Модель: ×2 / 7 дней · 1 USD ≈ 92 ₽</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
