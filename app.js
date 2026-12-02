@@ -235,13 +235,24 @@
     for (let end = text.length; end > 0; end -= 3) {
       groups.unshift(text.slice(Math.max(0, end - 3), end));
     }
+    let changed = false;
     for (let i = 0; i < fullGroups.length; i++) {
       const node = fullGroups[i];
       const chunk = groups[i] || '';
-      if (node.textContent !== chunk) node.textContent = chunk;
+      if (node.textContent !== chunk) {
+        node.textContent = chunk;
+        changed = true;
+      }
       node.hidden = !chunk;
       node.classList.toggle('is-live', !!chunk && i >= groups.length - 2);
       node.classList.toggle('is-last', !!chunk && i === groups.length - 1);
+    }
+
+    // Короткий «щелчок» раз в секунду: видно, что запись обновилась.
+    if (changed) {
+      el.fullDebt.classList.remove('is-tick');
+      void el.fullDebt.offsetWidth;
+      el.fullDebt.classList.add('is-tick');
     }
   }
 
