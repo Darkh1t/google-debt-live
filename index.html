@@ -9,12 +9,13 @@
   <meta property="og:title" content="Долг Google перед Россией — live-счётчик" />
   <meta property="og:description" content="Штраф удваивается каждую неделю. Счётчик, график, машина времени и сравнения с ВВП мира." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="favicon.svg?v=5" type="image/svg+xml" />
-  <link rel="preload" href="fonts/orbitron-digits-700.woff2?v=5" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=5" />
-  <script src="app.js?v=5" defer></script>
+  <link rel="icon" href="favicon.svg?v=6" type="image/svg+xml" />
+  <link rel="preload" href="fonts/orbitron-digits-700.woff2?v=6" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css?v=6" />
+  <script src="app.js?v=6" defer></script>
 </head>
 <body id="top">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <a class="skip" href="#main">Перейти к содержимому</a>
   <noscript><div class="noscript">Для живого счётчика нужен JavaScript. Впрочем, сумма всё равно растёт.</div></noscript>
 
@@ -35,6 +36,7 @@
         <span id="headerDebt">2,077×10⁷⁰ ₽</span>
       </div>
     </div>
+    <span class="scroll-progress" id="scrollProgress" aria-hidden="true"></span>
   </header>
 
   <main id="main">
@@ -54,14 +56,24 @@
         </div>
 
         <div class="counter-card" id="counterCard">
+          <div class="board-title"><b>Долг Google перед Россией</b><span class="board-title__mode"><span class="pulse-dot pulse-dot--sm"></span>live · модель ×2 / 7 дней</span></div>
+          <button class="board-exit" id="boardExit" type="button" aria-label="Выйти из режима табло">Выйти <kbd>Esc</kbd></button>
+          <span class="tick-ring" id="tickRing" aria-hidden="true"></span>
+
           <div class="counter-card__head">
             <span class="label">Сумма штрафа</span>
             <span class="live-label"><span class="pulse-dot"></span> обновляется прямо сейчас</span>
           </div>
 
-          <div class="mode-switch" role="group" aria-label="Формат отображения суммы">
-            <button class="mode-switch__btn" type="button" id="modeShort" data-mode="short" aria-pressed="false">Упрощённо</button>
-            <button class="mode-switch__btn" type="button" id="modeFull" data-mode="full" aria-pressed="false">Все цифры</button>
+          <div class="counter-tools">
+            <div class="mode-switch" role="group" aria-label="Формат отображения суммы">
+              <button class="mode-switch__btn" type="button" id="modeShort" data-mode="short" aria-pressed="false">Упрощённо</button>
+              <button class="mode-switch__btn" type="button" id="modeFull" data-mode="full" aria-pressed="false">Все цифры</button>
+            </div>
+            <button class="board-btn" id="boardBtn" type="button" aria-pressed="false" aria-label="Открыть режим табло на весь экран" title="Табло на весь экран">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5" /></svg>
+              <span>Табло</span>
+            </button>
           </div>
 
           <div class="counter" aria-live="off">
@@ -329,7 +341,7 @@
       </div>
     </div>
     <div class="container footer__bottom">
-      <span>© <span id="year">2026</span> · долг.live · v5</span>
+      <span>© <span id="year">2026</span> · долг.live · v6</span>
       <span>Модель: ×2 / 7 дней · 1 USD ≈ 92 ₽</span>
     </div>
   </footer>
