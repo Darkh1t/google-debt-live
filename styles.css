@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Orbitron Digits";
-  src: url("fonts/orbitron-digits-700.woff2") format("woff2");
+  src: url("fonts/orbitron-digits-700.woff2?v=4") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -489,6 +489,13 @@ h1 {
   letter-spacing: 0.02em;
   color: rgba(238, 241, 245, 0.5);
   line-height: 1.45;
+}
+
+.full-debt__digits.is-tick { animation: full-tick 0.42s ease-out; }
+
+@keyframes full-tick {
+  0% { opacity: 0.55; transform: translateY(1px); }
+  100% { opacity: 1; transform: none; }
 }
 
 .full-group { white-space: nowrap; }
