@@ -157,6 +157,10 @@
     tickerB: $('#tickerB'),
     toast: $('#toast'),
     counterCard: $('#counterCard'),
+    tickRing: $('#tickRing'),
+    boardBtn: $('#boardBtn'),
+    boardExit: $('#boardExit'),
+    scrollProgress: $('#scrollProgress'),
   };
 
   /* ============================ rolling digit display ============================ */
@@ -298,6 +302,14 @@
     }
   }
 
+  /* Раз в секунду по карточке пробегает тонкое кольцо — видно, что тик случился. */
+  function pulseTick() {
+    if (reduceMotion || !el.tickRing) return;
+    el.tickRing.classList.remove('is-on');
+    void el.tickRing.offsetWidth;
+    el.tickRing.classList.add('is-on');
+  }
+
   /* ============================ display modes ============================ */
   const MODE_KEY = 'debt-display-mode';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -371,6 +383,7 @@
       fullText = bigDebt(now).toString();
       lastFullAt = stamp;
       renderFullDebt(fullText);
+      pulseTick();
     }
 
     el.headerDebt.textContent = `${sciText(debt, 3)} ₽`;
@@ -827,10 +840,68 @@
     document.body.appendChild(node);
   }
 
+  /* ---------- режим «Табло» ---------- */
+  let boardOn = false;
+
+  function setBoard(on) {
+    boardOn = !!on;
+    document.body.classList.toggle('is-board', boardOn);
+    el.boardBtn.setAttribute('aria-pressed', String(boardOn));
+    el.boardBtn.title = boardOn ? 'Выйти из табло' : 'Табло на весь экран';
+    try {
+      if (boardOn) el.boardExit.focus({ preventScroll: true });
+      else el.boardBtn.focus({ preventScroll: true });
+    } catch (e) { /* фокус не критичен */ }
+  }
+
+  async function toggleBoard() {
+    const next = !boardOn;
+    setBoard(next);
+    try {
+      if (next) {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch (e) {
+      /* Fullscreen API может быть запрещён (например, iOS) — остаётся оверлей. */
+    }
+  }
+
+  /* ---------- прогресс прокрутки ---------- */
+  let progressQueued = false;
+
+  function updateScrollProgress() {
+    progressQueued = false;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    el.scrollProgress.style.transform = `scaleX(${p.toFixed(4)})`;
+  }
+
   function initExtras() {
     $('#year').textContent = new Date().getFullYear();
     $('#shareBtn').addEventListener('click', share);
     $('#rubSign').addEventListener('click', spawnRub);
+    el.boardBtn.addEventListener('click', toggleBoard);
+    el.boardExit.addEventListener('click', () => setBoard(false));
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && boardOn) setBoard(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && boardOn) setBoard(false);
+    });
+
+    window.addEventListener('scroll', () => {
+      if (progressQueued) return;
+      progressQueued = true;
+      requestAnimationFrame(updateScrollProgress);
+    }, { passive: true });
+    window.addEventListener('resize', updateScrollProgress);
+    updateScrollProgress();
 
     // «жидкое стекло» в точке клика; клавиатурные клики (detail === 0) пропускаем
     window.addEventListener('click', (e) => {
