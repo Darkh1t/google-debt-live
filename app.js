@@ -189,15 +189,46 @@
     }
   }
 
-  function buildFullDebt() {
+  /* Полная запись — тоже колёса: каждая цифра едет по своей ленте.
+     Индекс ячейки = позиция разряда справа (0 — единицы), поэтому
+     при росте числа разряды не «съезжают». */
+  const FULL_REEL_EM = 1.16;
+  const fullCells = [];
+  let fullCapacity = 0;
+
+  function makeFullCell() {
+    const cell = document.createElement('span');
+    cell.className = 'fd';
+    const strip = document.createElement('span');
+    strip.className = 'fd__strip';
+    // 0…9 и ещё один 0: переход 9→0 крутится вперёд, как у одометра.
+    for (let d = 0; d <= 10; d++) {
+      const num = document.createElement('b');
+      num.textContent = d % 10;
+      strip.appendChild(num);
+    }
+    cell.appendChild(strip);
+    return { cell, strip, d: -1, pos: 0 };
+  }
+
+  function buildFullDebt(minDigits = 0) {
+    const groupsNeeded = Math.max(12, Math.ceil(minDigits / 3) + 4);
     el.fullDebt.innerHTML = '';
     fullGroups.length = 0;
-    for (let i = 0; i < 32; i++) {
+    fullCells.length = 0;
+    fullCapacity = groupsNeeded * 3;
+
+    for (let g = groupsNeeded - 1; g >= 0; g--) {
       const group = document.createElement('span');
       group.className = 'full-group';
       group.hidden = true;
+      for (let i = 2; i >= 0; i--) {
+        const slot = makeFullCell();
+        group.appendChild(slot.cell);
+        fullCells[g * 3 + i] = slot;
+      }
       el.fullDebt.appendChild(group);
-      fullGroups.push(group);
+      fullGroups[g] = group;
     }
   }
 
@@ -225,34 +256,45 @@
     el.segWrap.setAttribute('aria-label', `Сумма штрафа: ${sig}, умножить на десять в степени ${exp}, рублей`);
   }
 
-  /* Полная запись: точный BigInt, 71 знак. Перерисовываем не чаще раза
-     в секунду — иначе младшие разряды превращаются в мельтешение. */
+  /* Полная запись: точный BigInt, 71 знак. Значение пересчитываем раз
+     в секунду (иначе младшие разряды мельтешат), но каждая изменившаяся
+     цифра плавно доворачивается на своём колесе. */
   function renderFullDebt(text) {
-    el.digitCount.textContent = text.length;
-    el.digitWord.textContent = plural(text.length, ['цифра', 'цифры', 'цифр']);
+    const len = text.length;
+    if (len > fullCapacity) buildFullDebt(len);
+    el.digitCount.textContent = len;
+    el.digitWord.textContent = plural(len, ['цифра', 'цифры', 'цифр']);
 
-    const groups = [];
-    for (let end = text.length; end > 0; end -= 3) {
-      groups.unshift(text.slice(Math.max(0, end - 3), end));
-    }
-    let changed = false;
-    for (let i = 0; i < fullGroups.length; i++) {
-      const node = fullGroups[i];
-      const chunk = groups[i] || '';
-      if (node.textContent !== chunk) {
-        node.textContent = chunk;
-        changed = true;
-      }
-      node.hidden = !chunk;
-      node.classList.toggle('is-live', !!chunk && i >= groups.length - 2);
-      node.classList.toggle('is-last', !!chunk && i === groups.length - 1);
+    // Лента, застрявшая на дубле нуля после 9→0, тихо возвращается в начало.
+    for (const slot of fullCells) {
+      if (slot.pos !== 10) continue;
+      slot.strip.classList.add('fd__strip--snap');
+      slot.strip.style.transform = 'translateY(0em)';
+      void slot.strip.offsetHeight;
+      slot.strip.classList.remove('fd__strip--snap');
+      slot.pos = 0;
     }
 
-    // Короткий «щелчок» раз в секунду: видно, что запись обновилась.
-    if (changed) {
-      el.fullDebt.classList.remove('is-tick');
-      void el.fullDebt.offsetWidth;
-      el.fullDebt.classList.add('is-tick');
+    for (let power = 0; power < fullCells.length; power++) {
+      const slot = fullCells[power];
+      const digit = power < len ? text.charCodeAt(len - 1 - power) - 48 : -1;
+      slot.cell.hidden = digit < 0;
+      if (digit < 0 || slot.d === digit) continue;
+
+      const prev = slot.d;
+      slot.d = digit;
+      // Число только растёт, поэтому колесо всегда крутится вперёд.
+      const pos = prev === 9 && digit === 0 ? 10 : digit;
+      slot.pos = pos;
+      slot.strip.style.transform = `translateY(${(-pos * FULL_REEL_EM).toFixed(3)}em)`;
+    }
+
+    for (let g = 0; g < fullGroups.length; g++) {
+      const group = fullGroups[g];
+      const visible = g * 3 < len;
+      group.hidden = !visible;
+      group.classList.toggle('is-live', visible && g < 2);
+      group.classList.toggle('is-last', visible && g === 0);
     }
   }
 
