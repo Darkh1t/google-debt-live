@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Orbitron Digits";
+  src: url("fonts/orbitron-digits-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   --bg: #05060a;
   --bg-soft: #0a0c12;
@@ -170,6 +178,18 @@ a { color: var(--accent); }
 
 /* ---------- hero ---------- */
 .hero { position: relative; padding: clamp(48px, 7vw, 84px) 0 0; }
+
+/* Счётчик — сразу на первом экране: слева заголовок, справа цифры. */
+.hero .container {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 30px 44px;
+  align-items: start;
+}
+
+.hero__copy { grid-column: 1; }
+.hero .counter-card { grid-column: 2; grid-row: 1; margin-top: 6px; }
+.hero .disclaimer { grid-column: 1 / -1; }
 
 .hero__copy > * { animation: fade-up 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .hero__copy > :nth-child(2) { animation-delay: 0.05s; }
@@ -377,42 +397,41 @@ h1 {
   display: flex;
   align-items: center;
   gap: 0.42em;
-  font-size: clamp(1.15rem, 5.6vw, 4.6rem);
+  font-family: "Orbitron Digits", var(--mono);
+  font-weight: 700;
+  font-size: clamp(1.15rem, 5.4vw, 4.4rem);
   line-height: 1;
   letter-spacing: 0;
 }
 
-.seg-group { display: flex; gap: 0.09em; }
+.seg-group { display: flex; gap: 0.1em; }
 
-.seg {
+/* цифровое колесо: в ячейке лежит вертикальная лента 0…9 */
+.digit {
   position: relative;
   display: inline-block;
-  width: 0.62em;
-  height: 1.18em;
+  height: 1.16em;
+  overflow: hidden;
   flex: none;
+  color: var(--accent);
+  text-shadow: 0 0 0.18em rgba(198, 255, 74, 0.35);
 }
 
-.seg i {
-  position: absolute;
-  background: rgba(255, 255, 255, 0.055);
-  border-radius: 0.07em;
-  /* сегмент гаснет чуть медленнее, чем загорается — лёгкий след от бегущих цифр */
-  transition: background 0.07s linear, box-shadow 0.07s linear;
+.digit__strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.09s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
 }
 
-.seg i.on {
-  background: var(--accent);
-  box-shadow: 0 0 0.18em rgba(198, 255, 74, 0.5);
-  transition: none;
+.digit__strip b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.16em;
+  line-height: 1;
+  font-weight: 700;
 }
-
-.seg .a { left: 12%; top: 0; width: 76%; height: 8%; }
-.seg .g { left: 12%; top: 46%; width: 76%; height: 8%; }
-.seg .d { left: 12%; bottom: 0; width: 76%; height: 8%; }
-.seg .f { left: 0; top: 10%; width: 10%; height: 37%; }
-.seg .b { right: 0; top: 10%; width: 10%; height: 37%; }
-.seg .e { left: 0; bottom: 10%; width: 10%; height: 37%; }
-.seg .c { right: 0; bottom: 10%; width: 10%; height: 37%; }
 
 .seg-exp {
   display: flex;
@@ -1112,13 +1131,81 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   to { opacity: 0; transform: translate(var(--dx), -190px) rotate(var(--rot)); }
 }
 
+/* ---------- liquid glass puddle on click ---------- */
+.puddle {
+  position: fixed;
+  z-index: 999;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.06) 40%, rgba(198, 255, 74, 0.1) 72%, transparent 78%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 0 26px rgba(255, 255, 255, 0.18),
+    inset 0 -10px 30px rgba(0, 0, 0, 0.25),
+    0 12px 48px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(6px) saturate(1.35) brightness(1.15);
+  backdrop-filter: blur(6px) saturate(1.35) brightness(1.15);
+  transform: scale(0.08);
+  opacity: 0;
+  animation: puddle 0.95s cubic-bezier(0.22, 0.7, 0.3, 1) forwards;
+  will-change: transform, opacity, border-radius;
+}
+
+.puddle::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.12);
+}
+
+@keyframes puddle {
+  0% { transform: scale(0.08); opacity: 0; border-radius: 50%; }
+  12% { opacity: 0.95; }
+  40% { border-radius: 46% 54% 50% 50% / 50% 46% 54% 50%; }
+  70% { border-radius: 54% 46% 48% 52% / 46% 54% 50% 50%; }
+  100% { transform: scale(1); opacity: 0; border-radius: 50%; }
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 1024px) {
   .compare-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (min-width: 761px) {
-  .seg-display { font-size: clamp(3rem, 7.4vw, 5.2rem); }
+/* В двух колонках карточка уже, поэтому табло внутри неё чуть компактнее. */
+@media (min-width: 1100px) {
+  .hero .counter-card .seg-display {
+    font-size: clamp(1.4rem, 2.7vw, 2.4rem);
+  }
+  .hero .counter-card .seg-exp {
+    font-size: clamp(0.9rem, 1.5vw, 1.25rem);
+  }
+  .hero .counter-card .seg-wrap {
+    gap: 4px 8px;
+  }
+  /* В узкой правой колонке четыре статистики в ряд не помещаются. */
+  .hero .counter-card .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* На узких экранах цифры идут сразу после заголовка, до длинного текста. */
+@media (max-width: 1099px) {
+  .hero .container {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .hero__copy { display: contents; }
+  .hero__copy > .pill { order: 1; align-self: flex-start; }
+  .hero__copy > h1 { order: 2; }
+  .hero .counter-card { order: 3; margin-top: 20px; }
+  .hero__copy > .lede { order: 4; margin-top: 22px; }
+  .hero__copy > .hero__actions { order: 5; }
+  .hero .disclaimer { order: 6; }
 }
 
 @media (max-width: 760px) {
@@ -1146,6 +1233,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   .note { flex-direction: column; }
   .hero__actions { flex-direction: column; align-items: stretch; }
   .hero__actions .btn { width: 100%; }
+
+  /* На телефоне 12 цифр и степень должны помещаться в одну строку. */
+  .seg-display { font-size: clamp(1.05rem, 4.7vw, 2.6rem); }
+  .seg-wrap { gap: 4px 6px; }
+  .seg-exp { font-size: clamp(0.82rem, 3.4vw, 1.3rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
