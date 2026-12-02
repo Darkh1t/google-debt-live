@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Orbitron Digits";
-  src: url("fonts/orbitron-digits-700.woff2?v=4") format("woff2");
+  src: url("fonts/orbitron-digits-700.woff2?v=5") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -491,11 +491,38 @@ h1 {
   line-height: 1.45;
 }
 
-.full-debt__digits.is-tick { animation: full-tick 0.42s ease-out; }
+/* полная запись — те же цифровые колёса, что и в коротком табло */
+.full-group {
+  display: inline-flex;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.full-group[hidden] { display: none; }
 
-@keyframes full-tick {
-  0% { opacity: 0.55; transform: translateY(1px); }
-  100% { opacity: 1; transform: none; }
+.fd {
+  position: relative;
+  display: inline-block;
+  width: 1ch;
+  height: 1.16em;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.fd[hidden] { display: none; }
+
+.fd__strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.72s cubic-bezier(0.19, 0.9, 0.22, 1);
+}
+.fd__strip--snap { transition: none !important; }
+
+.fd__strip b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.16em;
+  line-height: 1;
+  font-weight: inherit;
 }
 
 .full-group { white-space: nowrap; }
@@ -1273,4 +1300,5 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
   .ticker__track { animation: none; }
   /* Счётчик — суть страницы, ему оставляем плавный ход. */
   .digit__strip { transition-duration: 0.09s !important; }
+  .fd__strip { transition-duration: 0.42s !important; }
 }
