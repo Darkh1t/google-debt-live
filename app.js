@@ -17,6 +17,9 @@
     alphabetRevenueRub: 3.3e13,
   };
 
+  // Короткая публичная ссылка (TinyURL → GitHub Pages).
+  const SHARE_URL = 'https://tinyurl.com/dolg-live';
+
   const MS_DAY = 864e5;
   const PERIOD = CFG.doublingDays * MS_DAY;
   const LOAD_TIME = Date.now();
@@ -156,21 +159,9 @@
     counterCard: $('#counterCard'),
   };
 
-  /* ============================ seven-segment display ============================ */
-  const SEG_ORDER = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-  const DIGIT_SEGS = {
-    0: 'abcdef',
-    1: 'bc',
-    2: 'abged',
-    3: 'abgcd',
-    4: 'fgbc',
-    5: 'afgcd',
-    6: 'afgecd',
-    7: 'abc',
-    8: 'abcdefg',
-    9: 'abcdfg',
-  };
+  /* ============================ rolling digit display ============================ */
   const SIG_DIGITS = 12;
+  const REEL_EM = 1.16; // высота одной цифры в ленте, совпадает с CSS
   const segCells = [];
   const fullGroups = [];
 
@@ -182,16 +173,17 @@
       group.className = 'seg-group';
       for (let i = 0; i < 3; i++) {
         const cell = document.createElement('span');
-        cell.className = 'seg';
-        cell.dataset.d = '';
-        for (const s of SEG_ORDER) {
-          const bar = document.createElement('i');
-          bar.className = s;
-          bar.dataset.s = s;
-          cell.appendChild(bar);
+        cell.className = 'digit';
+        const strip = document.createElement('span');
+        strip.className = 'digit__strip';
+        for (let d = 0; d <= 9; d++) {
+          const num = document.createElement('b');
+          num.textContent = d;
+          strip.appendChild(num);
         }
+        cell.appendChild(strip);
         group.appendChild(cell);
-        segCells.push(cell);
+        segCells.push({ cell, strip, d: -1 });
       }
       el.segDisplay.appendChild(group);
     }
@@ -211,34 +203,33 @@
 
   function paintDigits(digits) {
     for (let i = 0; i < segCells.length; i++) {
-      const digit = digits[i] ?? '0';
-      const cell = segCells[i];
-      if (cell.dataset.d === digit) continue;
-      cell.dataset.d = digit;
-      const on = DIGIT_SEGS[digit] || '';
-      for (const bar of cell.children) {
-        bar.classList.toggle('on', on.includes(bar.dataset.s));
-      }
+      const digit = Number(digits[i] ?? 0);
+      const slot = segCells[i];
+      if (slot.d === digit) continue;
+      slot.d = digit;
+      slot.cell.dataset.d = digit;
+      slot.strip.style.transform = `translateY(${(-digit * REEL_EM).toFixed(3)}em)`;
     }
   }
 
-  function renderDebt(value) {
-    const text = value.toString();
-    el.digitCount.textContent = text.length;
-    el.digitWord.textContent = plural(text.length, ['цифра', 'цифры', 'цифр']);
-
-    let sig;
-    let exp;
-    if (text.length > SIG_DIGITS) {
-      sig = text.slice(0, SIG_DIGITS);
-      exp = text.length - SIG_DIGITS;
-    } else {
-      sig = text.padStart(SIG_DIGITS, '0');
-      exp = 0;
-    }
+  /* Короткое табло: 12 старших цифр. Считаем по float — этого хватает
+     с запасом (double точен до ~15–16 значащих цифр), зато каждый тик
+     стоит копейки и одинаково быстро работает на телефоне. */
+  function renderShortDebt(value) {
+    const exp10 = Math.floor(Math.log10(value));
+    const exp = exp10 - (SIG_DIGITS - 1);
+    const sig = value.toExponential(SIG_DIGITS - 1).split('e')[0].replace('.', '');
 
     paintDigits(sig);
     el.segExp.textContent = exp;
+    el.segWrap.setAttribute('aria-label', `Сумма штрафа: ${sig}, умножить на десять в степени ${exp}, рублей`);
+  }
+
+  /* Полная запись: точный BigInt, 71 знак. Перерисовываем не чаще раза
+     в секунду — иначе младшие разряды превращаются в мельтешение. */
+  function renderFullDebt(text) {
+    el.digitCount.textContent = text.length;
+    el.digitWord.textContent = plural(text.length, ['цифра', 'цифры', 'цифр']);
 
     const groups = [];
     for (let end = text.length; end > 0; end -= 3) {
@@ -252,15 +243,16 @@
       node.classList.toggle('is-live', !!chunk && i >= groups.length - 2);
       node.classList.toggle('is-last', !!chunk && i === groups.length - 1);
     }
-
-    el.segWrap.setAttribute('aria-label', `Сумма штрафа: ${sig}, умножить на десять в степени ${exp}, рублей`);
   }
 
   /* ============================ display modes ============================ */
   const MODE_KEY = 'debt-display-mode';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mode = 'full';
-  let counterTimer = null;
+  let counterFrame = null;
+  let nextCounterAt = 0;
+  let lastFullAt = 0;
+  let fullText = '';
 
   function loadMode() {
     try {
@@ -284,28 +276,50 @@
 
   function counterDelay() {
     if (reduceMotion) return 1000;
-    // «Все цифры» — раз в секунду, чтобы 71 разряд можно было разглядеть;
-    // «Упрощённо» — 10 раз в секунду, чтобы табло «бежало».
+    // «Все цифры» — раз в секунду: 71 разряд иначе не разглядеть.
+    // «Упрощённо» — 10 кадров в секунду, чтобы табло «бежало».
     return mode === 'full' ? 1000 : 100;
   }
 
+  /* rAF вместо setInterval: на телефоне таймеры плывут и душатся,
+     а кадры идут ровно. Полную запись обновляем не чаще раза в секунду. */
+  function counterLoop(ts) {
+    counterFrame = requestAnimationFrame(counterLoop);
+    if (document.hidden) {
+      nextCounterAt = ts;
+      return;
+    }
+    if (ts < nextCounterAt) return;
+    nextCounterAt = ts + counterDelay();
+    updateCounter(ts);
+  }
+
   function scheduleCounter() {
-    if (counterTimer !== null) clearInterval(counterTimer);
-    counterTimer = setInterval(updateCounter, counterDelay());
+    if (counterFrame !== null) cancelAnimationFrame(counterFrame);
+    nextCounterAt = 0;
+    counterFrame = requestAnimationFrame(counterLoop);
   }
 
   function setMode(next) {
     applyMode(next);
-    updateCounter();
+    lastFullAt = 0;
+    fullText = '';
+    updateCounter(performance.now());
     scheduleCounter();
   }
 
   /* ============================ live counter ============================ */
-  function updateCounter() {
+  function updateCounter(stamp = performance.now()) {
     const now = Date.now();
     const debt = debtAt(now);
 
-    renderDebt(bigDebt(now));
+    renderShortDebt(debt);
+
+    if (!fullText || stamp - lastFullAt >= 1000) {
+      fullText = bigDebt(now).toString();
+      lastFullAt = stamp;
+      renderFullDebt(fullText);
+    }
 
     el.headerDebt.textContent = `${sciText(debt, 3)} ₽`;
     el.usd.textContent = sciText(debt / CFG.usdRate, 4);
@@ -700,7 +714,7 @@
   }
 
   async function share() {
-    const url = location.href;
+    const url = SHARE_URL;
     const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     try {
       if (coarse && navigator.share) {
@@ -747,10 +761,30 @@
     }
   }
 
+  function spawnPuddle(x, y) {
+    if (reduceMotion) return;
+    if (document.querySelectorAll('.puddle').length > 14) return;
+    const size = 150 + Math.random() * 90;
+    const node = document.createElement('span');
+    node.className = 'puddle';
+    node.style.left = `${x - size / 2}px`;
+    node.style.top = `${y - size / 2}px`;
+    node.style.width = `${size}px`;
+    node.style.height = `${size}px`;
+    node.addEventListener('animationend', () => node.remove(), { once: true });
+    document.body.appendChild(node);
+  }
+
   function initExtras() {
     $('#year').textContent = new Date().getFullYear();
     $('#shareBtn').addEventListener('click', share);
     $('#rubSign').addEventListener('click', spawnRub);
+
+    // «жидкое стекло» в точке клика; клавиатурные клики (detail === 0) пропускаем
+    window.addEventListener('click', (e) => {
+      if (e.detail === 0) return;
+      spawnPuddle(e.clientX, e.clientY);
+    });
 
     el.counterCard.addEventListener('pointermove', (e) => {
       const r = el.counterCard.getBoundingClientRect();
