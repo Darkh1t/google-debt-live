@@ -17,8 +17,8 @@
     alphabetRevenueRub: 3.3e13,
   };
 
-  // Короткая публичная ссылка (TinyURL → GitHub Pages).
-  const SHARE_URL = 'https://tinyurl.com/dolg-live';
+  // Короткая публичная ссылка (TinyURL → GitHub Pages, работает и в РФ).
+  const SHARE_URL = 'https://tinyurl.com/dolg-rossii';
 
   const MS_DAY = 864e5;
   const PERIOD = CFG.doublingDays * MS_DAY;
